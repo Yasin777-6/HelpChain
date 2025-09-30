@@ -1,0 +1,7 @@
+<h1>Tasks</h1>
+<a href="{% url 'task_create' %}">Create New Task</a>
+<ul>
+    {{ctask.name}} <br>
+    {{ctask.body}}<br>
+    {{ctask.hours_award}}
+</ul>
