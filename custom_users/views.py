@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render,get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -26,7 +26,10 @@ def logout_view(request):
     response.delete_cookie('access_token')
     response.delete_cookie('refresh_token')
     return response
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 
+@method_decorator(csrf_exempt, name='dispatch')
 def loginView(request):
     if request.method=='POST':
         username = request.POST.get('username')
@@ -35,9 +38,16 @@ def loginView(request):
         if user:
             login(request,user)
             refresh=RefreshToken.for_user(user)
-            response=redirect('ctasks')
-            response.set_cookie('access_token',str(refresh.access_token))
-            response.set_cookie('refresh_token',str(refresh))
+            if user.role=='creator':
+             response=redirect('task_list')
+             response.set_cookie('access_token',str(refresh.access_token))
+             response.set_cookie('refresh_token',str(refresh))
+            else:
+                response=redirect('vtasklist')
+                response.set_cookie('access_token',str(refresh.access_token))
+                response.set_cookie('refresh_token',str(refresh))
+
+
             return response
         else:
             return render(request,'registration/login.html',{'error':'invalid credentials'})
@@ -54,6 +64,40 @@ class JWTRequiredMixin:
         validated_token=auth.get_validated_token(token)
         request.user=auth.get_user(validated_token)
         return super().dispatch(request,*args,**kwargs)
+def volunteer_profile(request):
+    user=request.user
+    volunteer = get_object_or_404(Volunteer,user=user)
+    return render(request,'volunteer/profile.html',{'profile':volunteer})
+
+def assign_to_task(request, pk):
+    user = request.user
+    task = get_object_or_404(Task, id=pk)
+
+    if request.user.is_authenticated:
+        # ⚠️ Check your model: assigned_to is ForeignKey, not ManyToMany
+        if task.assigned_to == user.volunteer:
+            task.assigned_to = None
+            task.is_assigned = False
+        else:
+            task.assigned_to = user.volunteer
+            task.is_assigned = True
+        task.save()
+
+    return redirect('vtasklist')
+
+class TaskListVolunt(ListView,JWTRequiredMixin,UserPassesTestMixin):
+    model=Task
+    template_name='volunteer/task_list.html'
+    context_object_name='vtasks'
+    paginate_by=15
+
+class TaskDetailVolunteer(DetailView,JWTRequiredMixin,UserPassesTestMixin):
+    model=Task
+    template_name='volunteer/task_detail.html'
+    context_object_name='vtask'
+
+
+
 
 
 class TaskList(ListView,JWTRequiredMixin,UserPassesTestMixin):

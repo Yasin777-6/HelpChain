@@ -38,8 +38,7 @@ class Volunteer(models.Model):
         self.hours=sum(task.hours_award for task in completed_tasks)
         return self.hours
 
-    def __str__(self):
-        return self.user
+    
 
 
 
@@ -48,13 +47,20 @@ class Task(models.Model):
     name=models.CharField(max_length=200)
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
-    
+    create_by = models.ForeignKey(Creator,on_delete=models.CASCADE,null=True,blank=True,default=None)
     start_time = models.DateTimeField()
     assigned_to=models.ForeignKey(Volunteer,on_delete=models.SET_NULL,related_name='tasks',null=True,blank=True)
     is_assigned=models.BooleanField(default=False)
-    is_comleted = models.BooleanField(default=False)
+    is_completed = models.BooleanField(default=False)
     hours_award = models.FloatField()
 
     def __str__(self):
         return self.name
+    
+
+
+
+
+
+
    

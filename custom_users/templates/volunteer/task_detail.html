@@ -1,0 +1,12 @@
+<h1>Task detail</h1>
+<a href='{% url 'vtasklist' %}'>Task List</a>
+<div>
+<ul>
+    {{vtask.name}} <br>
+    {{vtask.body}}<br>
+    {{vtask.hours_award}}
+</ul>
+</div>
+<p>
+    <b><a href='{% url 'assign' vtask.id %}'>Assign</a></b>
+</p>
